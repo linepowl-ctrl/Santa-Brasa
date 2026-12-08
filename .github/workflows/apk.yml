@@ -5,13 +5,14 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -107,6 +108,10 @@ jobs:
                           Uri u = r.getUrl();
                           if (u != null && "appassets".equals(u.getHost())) {
                               String p = u.getPath() == null || u.getPath().equals("/") ? "/index.html" : u.getPath();
+                              if (p.equals("/index.html")) {
+                                  byte[] d = latest();
+                                  if (d != null) return new WebResourceResponse("text/html", "utf-8", new java.io.ByteArrayInputStream(d));
+                              }
                               try {
                                   InputStream in = getAssets().open(p.substring(1));
                                   String mime = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "application/javascript"
@@ -125,6 +130,38 @@ jobs:
                   });
                   web.loadUrl("https://appassets/index.html");
                   hideBars();
+              }
+
+              private static byte[] readAll(InputStream in) throws Exception {
+                  java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                  byte[] buf = new byte[65536]; int n;
+                  while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+                  in.close();
+                  return o.toByteArray();
+              }
+              private static void put(java.io.File f, byte[] d) throws Exception {
+                  java.io.FileOutputStream o = new java.io.FileOutputStream(f); o.write(d); o.close();
+              }
+              /** Pega a versão mais nova do jogo no GitHub (só baixa se mudou). Sem internet: usa a última guardada ou a que veio no app. */
+              private byte[] latest() {
+                  java.io.File f = new java.io.File(getFilesDir(), "index.html");
+                  java.io.File e = new java.io.File(getFilesDir(), "index.etag");
+                  try {
+                      java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://raw.githubusercontent.com/linepowl-ctrl/Santa-Brasa/main/index.html").openConnection();
+                      c.setConnectTimeout(4000); c.setReadTimeout(9000);
+                      if (f.exists() && e.exists()) c.setRequestProperty("If-None-Match", new String(readAll(new java.io.FileInputStream(e))));
+                      int code = c.getResponseCode();
+                      if (code == 200) {
+                          byte[] d = readAll(c.getInputStream());
+                          if (d.length > 500000 && new String(d, d.length - 400, 400).contains("</html>")) {
+                              put(f, d);
+                              String t = c.getHeaderField("ETag"); if (t != null) put(e, t.getBytes()); else e.delete();
+                              return d;
+                          }
+                      }
+                  } catch (Exception x) { }
+                  try { if (f.exists()) return readAll(new java.io.FileInputStream(f)); } catch (Exception x) { }
+                  return null;
               }
 
               private void hideBars() {
@@ -149,3 +186,9 @@ jobs:
         with:
           name: SantaBrasa-apk
           path: proj/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publicar para baixar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp proj/app/build/outputs/apk/debug/app-debug.apk SantaBrasa.apk
+          gh release create v${{ github.run_number }} SantaBrasa.apk --title "Santa Brasa" --notes "APK Android" --latest
