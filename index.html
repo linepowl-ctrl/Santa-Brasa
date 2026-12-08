@@ -5306,6 +5306,24 @@ function drawJato(now){if(!cfg.jet)return;const R=jatoRings();
  const list=JF.ring<0?[0]:[JF.ring,JF.ring+1];
  for(const i of list){const r=R[i];if(!r||!near(i))continue;const p=1+Math.sin(now*5)*.06,s=i===list[0]?1.15*p:.8;draw(JF.m,chain(T(r.x,r.h+groundY(r.x,r.z)*.6,r.z),RY(r.a),SC(s,s,s)),i===list[0]?1:.55)}}
 
+/* ---------- eventos aleatórios: chuva de meteoros e invasão alienígena ---------- */
+const EVX={t:150,on:0,type:0,left:0,acc:0,imp:[],m:null,hurt0:0};
+function evtStart(type){EVX.on=1;EVX.type=type;EVX.left=type?24:20;EVX.acc=.6;EVX.imp.length=0;EVX.hp0=pl.hp;banner(type?'INVASÃO ALIENÍGENA!':'CHUVA DE METEOROS!',2.6);try{SND.secret&&SND.secret()}catch(_){}toast('Fuja das manchas no chão! Sobreviva até acabar.',3.4)}
+const _upEvt=update;
+update=function(dt){_upEvt(dt);if(!started||NET.on||sw)return;
+ if(!EVX.on){EVX.t-=dt;if(EVX.t<=0){if(!pl.inside&&pl.down<=0&&!busy&&!ringFight())evtStart(Math.random()<.5?1:0);else EVX.t=20}return}
+ EVX.left-=dt;EVX.acc-=dt;
+ if(EVX.left>1.5&&EVX.acc<=0){EVX.acc=EVX.type?1.2:.75;const a=Math.random()*6.283,d=Math.random()<.15?3:4+Math.random()*20;EVX.imp.push({x:pl.x+Math.sin(a)*d,z:pl.z+Math.cos(a)*d,t:0,w:1.3})}
+ for(let i=EVX.imp.length-1;i>=0;i--){const o=EVX.imp[i];o.t+=dt;if(o.t>=o.w){explode(o.x,.5,o.z,5,'evt');EVX.imp.splice(i,1)}}
+ if(EVX.left<=0&&!EVX.imp.length){EVX.on=0;EVX.t=200+Math.random()*220;if(pl.down<=0){pay(EVX.type?400:300);banner(`SOBREVIVEU! +$${EVX.type?400:300}`,2.4)}}
+ if(pl.inside&&EVX.on){EVX.imp.length=0}}
+function drawEvento(now){if(!EVX.on)return;
+ if(!EVX.m){const mk=f=>{const m=new MB();f(m);return m.mesh()};EVX.m={rock:mk(m=>{m.ball(0,0,0,1.5,1.5,1.5,0xff6a2e,3,10,7);m.ball(.5,.4,.3,.9,.9,.9,0x3a2a22,0,8,6)}),plas:mk(m=>m.ball(0,0,0,1.3,1.3,1.3,0x6dffb0,3,10,7)),d0:mk(m=>m.cyl(0,.06,0,5,.1,0xff3a2a,20,5,2)),d1:mk(m=>m.cyl(0,.06,0,5,.1,0x6dffb0,20,5,2)),sauc:mk(m=>{m.cyl(0,0,0,5.5,.9,0x9aa6bc,16,5.5);m.cyl(0,.9,0,2.4,.7,0x6a768c,16,2.4);m.ball(0,1.7,0,2.2,1.5,2.2,0x6dffb0,3,12,8)})}}
+ const M=EVX.m;
+ if(EVX.type)for(let i=0;i<3;i++){const a=i*2.094+now*.35;draw(M.sauc,chain(T(pl.x+Math.sin(a)*32,44+Math.sin(now*2+i)*2,pl.z+Math.cos(a)*32),RY(now*1.4)))}
+ for(const o of EVX.imp){const gy=groundY(o.x,o.z)*.6,k=o.t/o.w;draw(EVX.type?M.d1:M.d0,chain(T(o.x,gy,o.z),SC(.35+.65*k,1,.35+.65*k)),.35+.4*k);
+  if(o.t>o.w-.55){const f=(o.w-o.t)/.55;draw(EVX.type?M.plas:M.rock,chain(T(o.x,gy+f*50,o.z),RY(now*3)))}}}
+
 /* ---------- estado ---------- */
 const SAVE='santaBrasa.v2';
 const store={get(k=SAVE){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(d){try{localStorage.setItem(SAVE,JSON.stringify(d))}catch(e){}},del(){try{localStorage.removeItem(SAVE);localStorage.removeItem('santaBrasa.v1')}catch(e){}}};
@@ -5779,7 +5797,7 @@ function render(now,dt){
  if(!inside){drawGore();drawRivalShots();drawLifeProps(now);drawPraia();drawEggs(now);/*setas no chão removidas: rota só no mapinha*/0&&drawRouteArrows(now)}
  for(const p of parts)draw(p.m,chain(T(p.x,p.y,p.z),RY(p.rest?p.size*40:p.life*5),SC(p.size,p.size,p.size)),p.a*Math.min(1,p.life/p.max*1.6));
  for(const f of fx){if(f.t==='ring'){const r=Math.max(.1,f.r*(1-(1-f.k)**2));draw(fxM.ring[f.col],chain(T(f.x,f.y,f.z),SC(r,1,r)),(1-f.k)*.9)}else{const r=f.r*(.35+f.k*.75);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);draw(fxM.ball,chain(T(f.x,f.y,f.z),SC(r,r*.8,r)),(1-f.k)*.75);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}}
- drawDomain(now);if(typeof drawNatal==='function')drawNatal(now);drawChute(now);drawJato(now);
+ drawDomain(now);if(typeof drawNatal==='function')drawNatal(now);drawChute(now);drawJato(now);drawEvento(now);
  for(const t of tracers){const dx=t.x1-t.x0,dy=t.y1-t.y0,dz=t.z1-t.z0,h=Math.hypot(dx,dz),l=Math.hypot(h,dy);draw(cubeM.flash,chain(T((t.x0+t.x1)/2,(t.y0+t.y1)/2,(t.z0+t.z1)/2),RY(Math.atan2(dx,dz)),RX(-Math.atan2(dy,h)),SC(.045,.045,l)),.8)}
  if(rain>.05&&!sw){for(let k=0;k<2;k++)draw(rainM,T(camPos[0],camPos[1]-22*k+22-((now*34)%22)-8,camPos[2]),rain*.34)}
  gl.depthMask(true);gl.disable(gl.BLEND);
