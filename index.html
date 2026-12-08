@@ -5285,6 +5285,27 @@ setTimeout(()=>{try{initAudio()}catch(_){}},400);
   if(a&&(app||ios))a.hidden=true,a.style.display='none';
   if(p){if(app)p.hidden=true;else if(ev)p.hidden=false;p.addEventListener('click',()=>{if(ev){ev.prompt();ev=null;p.hidden=true}})}},0)})();
 
+/* ---------- mochila a jato: combustível + anéis no céu ---------- */
+const JF={f:1,lock:0,ring:-1,n:0,t:0,rings:null,m:null,bar:null,done:0};
+function jatoGas(dt){if(JF.lock){if(JF.f>.3)JF.lock=0;else return false}if(JF.f<=0){JF.lock=1;toast('Sem combustível! Pouse pra recarregar ⛽',1.6);return false}JF.f=Math.max(0,JF.f-dt*.15);return true}
+function jatoRings(){if(JF.rings)return JF.rings;const a=Math.atan2(-JET.x,-JET.z),R=[];for(let i=0;i<10;i++){const d=26+i*30,w=Math.sin(i*1.3)*14;R.push({x:JET.x+Math.sin(a)*d+Math.cos(a)*w,z:JET.z+Math.cos(a)*d-Math.sin(a)*w,h:14+(i%3)*7+i*1.6,a:a+Math.PI/2+Math.sin(i)*.4})}return JF.rings=R}
+function jatoBar(){if(JF.bar)return JF.bar;const b=document.createElement('div');b.style.cssText='position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;pointer-events:none;font:800 12px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000;text-align:center;display:none';b.innerHTML='<div id="jtx"></div><div style="width:130px;height:9px;background:rgba(0,0,0,.55);border:2px solid #000;border-radius:6px;overflow:hidden;margin-top:2px"><div id="jfl" style="height:100%;width:100%;background:#ffb02e"></div></div>';document.body.appendChild(b);return JF.bar=b}
+const _upJato=update;
+update=function(dt){_upJato(dt);
+ if(!cfg.jet){if(JF.bar)JF.bar.style.display='none';return}
+ const air=pl.y>.3&&!pl.veh;if(!air&&JF.f<1)JF.f=Math.min(1,JF.f+dt*.45);
+ const R=jatoRings();
+ if(JF.ring<0&&air&&Math.hypot(pl.x-R[0].x,pl.z-R[0].z)<9&&Math.abs(pl.y-R[0].h)<8){JF.ring=0;JF.t=70;banner('ANÉIS NO CÉU! 10 em 70s',2.2);SND.secret&&SND.secret()}
+ if(JF.ring>=0){JF.t-=dt;const r=R[JF.ring];if(Math.hypot(pl.x-r.x,pl.z-r.z)<5.5&&Math.abs(pl.y-r.h)<5.5){JF.ring++;SND.coin();if(JF.ring>=10){pay(500);banner('VOCÊ COMPLETOU! +$500',2.4);JF.ring=-1;JF.done++}}
+  else if(JF.t<=0){toast('Acabou o tempo dos anéis. Tente de novo!',2.2);JF.ring=-1}}
+ const b=jatoBar(),show=air||JF.f<1||JF.ring>=0;b.style.display=show&&started&&!sw?'block':'none';
+ if(show){document.getElementById('jfl').style.width=(JF.f*100)+'%';document.getElementById('jfl').style.background=JF.lock?'#e8473f':'#ffb02e';document.getElementById('jtx').textContent=JF.ring>=0?`ANÉIS ${JF.ring}/10 · ${Math.max(0,JF.t|0)}s`:'⛽ COMBUSTÍVEL'}};
+function drawJato(now){if(!cfg.jet)return;const R=jatoRings();
+ if(!JF.m){const m=new MB();for(let i=0;i<16;i++){const a=i/16*Math.PI*2;m.box(Math.cos(a)*4.4,Math.sin(a)*4.4,0,1.5,1.5,.9,0xffd23c,2)}JF.m=m.mesh()}
+ const near=i=>R[i]&&Math.hypot(pl.x-R[i].x,pl.z-R[i].z)<260;
+ const list=JF.ring<0?[0]:[JF.ring,JF.ring+1];
+ for(const i of list){const r=R[i];if(!r||!near(i))continue;const p=1+Math.sin(now*5)*.06,s=i===list[0]?1.15*p:.8;draw(JF.m,chain(T(r.x,r.h+groundY(r.x,r.z)*.6,r.z),RY(r.a),SC(s,s,s)),i===list[0]?1:.55)}}
+
 /* ---------- estado ---------- */
 const SAVE='santaBrasa.v2';
 const store={get(k=SAVE){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(d){try{localStorage.setItem(SAVE,JSON.stringify(d))}catch(e){}},del(){try{localStorage.removeItem(SAVE);localStorage.removeItem('santaBrasa.v1')}catch(e){}}};
@@ -5600,7 +5621,7 @@ function updatePlayer(dt){
   if(pl.y<=0&&!pl.swim&&(a0/PI|0)!==(pl.anim/PI|0))SND.step(run);if(run&&cfg.ch===2&&pl.special)burst('dust',pl.x,.2,pl.z,1,1);else if(run&&pl.y<=0&&!pl.swim&&!pl.inside&&wet<.35&&(pl.z>SHORE-45||pl.x<-320||pl.x>640||pl.z<-320)&&Math.random()<.16)burst('dust',pl.x,.1,pl.z,1,.8)}
  else{pl.sprinting=false;pl.swing*=Math.exp(-12*dt);if(Math.abs(pl.swing)<.03)pl.swing=0}
  if(pl.block){const foe=findFoe(4.5);if(foe)pl.h=wrap(pl.h+wrap(Math.atan2(foe.x-pl.x,foe.z-pl.z)-pl.h)*Math.min(1,dt*10))}
- if(cfg.jet&&(hold.jump||keys[' '])&&pl.down<=0&&!pl.inside){if(pl.swim){saiDaAgua();pl.y=.6}if(pl.y<=0)pl.y=.06;pl.vy=Math.min(pl.y>46?0:8,pl.vy+44*dt);jetFlames()}
+ if(cfg.jet&&(hold.jump||keys[' '])&&pl.down<=0&&!pl.inside&&jatoGas(dt)){if(pl.swim){saiDaAgua();pl.y=.6}if(pl.y<=0)pl.y=.06;pl.vy=Math.min(pl.y>46?0:8,pl.vy+44*dt);jetFlames()}
  if(pl.y>0||pl.vy){pl.vy-=19*(cfg.moon?.32:1)*dt;if(cfg.jet&&pl.vy<-9)pl.vy=-9;pl.y+=pl.vy*dt;if(pl.y<=0){pl.y=0;pl.vy=0}if(cfg.jet){pl.x=clamp(pl.x,WEST-30,EAST+30);pl.z=clamp(pl.z,NORTH-30,SEA-4)}}
  pushOut(pl,.45,pl.y+.42,pl.swim?3:0);
  if(pl.swim){pl.x=clamp(pl.x,WEST-60,EAST+60);pl.z=clamp(pl.z,NORTH-60,SEA+60);nadando(dt,mag>.12,pl.sprinting);if(cfg.jet&&pl.y>.5||!isWater(pl.x,pl.z,0,true))saiDaAgua()}
@@ -5631,7 +5652,7 @@ function update(dt){
 
 /* ---------- desenho ---------- */
 let W=1,H=1,VPm=null,camPos=[0,5,-5],camT=[0,0,0],markerM={},tapeM,arrowM,rainM,targetM,envM,mkCache=new Map();
-let RSK=1;function resize(){const r=Math.min(devicePixelRatio||1,[1.2,1.5,2.0][cfg.q])*RSK;W=Math.max(1,innerWidth*r|0);H=Math.max(1,innerHeight*r|0);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}}
+let RSK=1,RSKUP=0;function resize(){const r=Math.min(devicePixelRatio||1,[1.2,1.5,2.0][cfg.q])*RSK;W=Math.max(1,innerWidth*r|0);H=Math.max(1,innerHeight*r|0);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}}
 addEventListener('resize',()=>{document.documentElement.style.setProperty('--ui',uiF());resize();placeJoy();if(!started)paintTitle()});
 const SKY=[[0,0x050818,0x141a3a],[4.5,0x0a0e2a,0x2a2450],[6,0x4a5a9a,0xff9a6a],[8,0x4a8fe0,0xbfe0f4],[15,0x3f86dc,0xb4dcf4],[17.4,0x5a6ac0,0xffa45a],[19,0x3a2a70,0xe0587a],[20.5,0x0c1030,0x2a2458],[24,0x050818,0x141a3a]];
 function skyAt(h){let i=0;while(h>SKY[i+1][0])i++;const a=SKY[i],b=SKY[i+1],t=(h-a[0])/(b[0]-a[0]),mix=k=>{const x=hex(a[k]),y=hex(b[k]);return [0,1,2].map(n=>lerp(x[n],y[n],t))};return [mix(1),mix(2)]}
@@ -5758,7 +5779,7 @@ function render(now,dt){
  if(!inside){drawGore();drawRivalShots();drawLifeProps(now);drawPraia();drawEggs(now);/*setas no chão removidas: rota só no mapinha*/0&&drawRouteArrows(now)}
  for(const p of parts)draw(p.m,chain(T(p.x,p.y,p.z),RY(p.rest?p.size*40:p.life*5),SC(p.size,p.size,p.size)),p.a*Math.min(1,p.life/p.max*1.6));
  for(const f of fx){if(f.t==='ring'){const r=Math.max(.1,f.r*(1-(1-f.k)**2));draw(fxM.ring[f.col],chain(T(f.x,f.y,f.z),SC(r,1,r)),(1-f.k)*.9)}else{const r=f.r*(.35+f.k*.75);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);draw(fxM.ball,chain(T(f.x,f.y,f.z),SC(r,r*.8,r)),(1-f.k)*.75);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}}
- drawDomain(now);if(typeof drawNatal==='function')drawNatal(now);drawChute(now);
+ drawDomain(now);if(typeof drawNatal==='function')drawNatal(now);drawChute(now);drawJato(now);
  for(const t of tracers){const dx=t.x1-t.x0,dy=t.y1-t.y0,dz=t.z1-t.z0,h=Math.hypot(dx,dz),l=Math.hypot(h,dy);draw(cubeM.flash,chain(T((t.x0+t.x1)/2,(t.y0+t.y1)/2,(t.z0+t.z1)/2),RY(Math.atan2(dx,dz)),RX(-Math.atan2(dy,h)),SC(.045,.045,l)),.8)}
  if(rain>.05&&!sw){for(let k=0;k<2;k++)draw(rainM,T(camPos[0],camPos[1]-22*k+22-((now*34)%22)-8,camPos[2]),rain*.34)}
  gl.depthMask(true);gl.disable(gl.BLEND);
@@ -5800,7 +5821,7 @@ let last=performance.now(),frame=0,saveT=0,fpsT=0,fpsN=0;
 let gvN=0,gvS=0,gvG=0;
 function loop(t){const raw=(t-last)/1000,dt=Math.min(.05,Math.max(0,raw));last=t;const now=t/1000;
  /* qualidade automática: se o celular está pesado, baixa a resolução; se sobra fôlego, sobe de volta */
- if(started&&!paused&&raw<.5){gvS+=raw;if(++gvN>=60){const a=gvS/gvN;gvN=gvS=0;if(a>(NET.on?.027:.033)&&RSK>.55){RSK=Math.max(.55,RSK-(NET.on?.15:.12));gvG=0;resize()}else if(a<.021&&RSK<1&&++gvG>=4){RSK=Math.min(1,RSK+.08);gvG=0;resize()}else if(a>=.021)gvG=0}}
+ if(started&&!paused&&raw<.5){gvS+=raw;if(++gvN>=60){const a=gvS/gvN;gvN=gvS=0;if(a>(NET.on?.034:.040)&&RSK>.55){RSK=Math.max(.55,RSK-.1);gvG=0;resize()}else if(a<.019&&RSK<1&&RSKUP<2&&++gvG>=15){RSK=Math.min(1,RSK+.05);RSKUP++;gvG=0;resize()}else if(a>=.019)gvG=0}}
  if(started){if(NET.on)netTick();if(!paused){updateSupport(dt);feelFrame(dt);pwFrame(dt);if(sw){updateSwitch(dt);updateParts(dt)}else{let k=wheelOpen||armsOpen?.12:ANI.stop>0?.85:pl.special&&cfg.ch===0?(pl.veh?.6:.75):1;if(hitStop>0){hitStop-=dt;k*=.1}else if(slowKO>0){slowKO-=dt;k*=.35}if(NET.on)k=1;update(dt*k)}
     updateHud(dt);if(frame%4===0&&!sw)drawRadar();saveT+=dt;if(saveT>5){saveT=0;save()}
     if(raw<.5){fpsT+=raw;fpsN++}if(fpsT>5){if(fpsN/fpsT<24&&cfg.q>0&&!cfg.qUser){cfg.q--;markOpts();resize();toast('Deixei os gráficos mais leves pra rodar liso. Dá pra mudar no menu.',4)}fpsT=fpsN=0}}
