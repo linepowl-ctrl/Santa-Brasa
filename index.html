@@ -5332,12 +5332,16 @@ function kaioPos(){return {x:KAI.x,z:KAI.z}}
 function kaioInit(){if(KAI.g)return;
  if(typeof cfg.kaiX!=='number')cfg.kaiX=Math.round(-L+50+Math.random()*(LE+L-120));
  KAI.x0=cfg.kaiX;KAI.x=KAI.x0;KAI.z=SHORE-12-Math.random()*0;
- KAI.g=buildPerson({skin:0xd9a07a,shirt:0x17171a,pants:0x2e332c,shoes:0xf2f2f2,sole:0x16161a,hair:0x4a2e1a,style:'curly',build:'magro',tall:.9,sleeve:0,baggy:1.45});
+ KAI.g=buildPerson({skin:0xbf8660,shirt:0xeceff6,pants:0xa88c64,shoes:0xf2f2f2,sole:0x16161a,hair:0x2a1a10,style:'fade',build:'magro',tall:.9,sleeve:0,baggy:1.75,earring:1,
+  extraHead(m,seg,y,rx,ry,rz){const C=[0xc9984c,0xb07a34,0x8a5a2a,0xd8aa5c];
+   for(let i=0;i<26;i++){const a=i*2.399,r=.02+((i*7)%10)*.0145,q=1-r*2.4;m.ball(Math.sin(a)*r*1.5,y+ry*(.92+q*.32),Math.cos(a)*r*1.3-.02,.072,.066,.072,C[i%4],7,6,5)}
+   for(let i=0;i<9;i++){const a=-1.15+i*.29;m.ball(Math.sin(a)*rx*.8,y+ry*.66,rz*.88+Math.cos(a)*.01,.055,.07,.055,C[(i+1)%4],7,6,5)}
+   for(const s of [-1,1])for(let i=0;i<3;i++)m.ball(s*rx*(.62+i*.06),y+ry*(.78-i*.12),-.02+(i-1)*.05,.06,.06,.06,C[i%3],7,6,5)}});
  const _p=portrait;portrait=function(i){if(i!==6)return _p(i);if(portraits.has(6))return portraits.get(6);const cn=document.createElement('canvas');cn.width=cn.height=128;const c=cn.getContext('2d');
   const gr=c.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#ffb35a');gr.addColorStop(1,'#2a8fc0');c.fillStyle=gr;c.fillRect(0,0,128,128);
   c.fillStyle='#17171a';c.beginPath();c.ellipse(64,132,52,34,0,0,TAU);c.fill();
-  c.fillStyle='#e6b08a';c.fillRect(54,86,20,18);c.beginPath();c.ellipse(64,62,28,34,0,0,TAU);c.fill();
-  c.fillStyle='#4a2e1a';for(let i=0;i<13;i++){const t=Math.PI+i*Math.PI/12;c.beginPath();c.arc(64+Math.cos(t)*30,52+Math.sin(t)*30,11,0,TAU);c.fill()}c.beginPath();c.ellipse(64,36,26,12,0,0,TAU);c.fill();
+  c.fillStyle='#bf8660';c.fillRect(54,86,20,18);c.beginPath();c.ellipse(64,62,28,34,0,0,TAU);c.fill();
+  c.fillStyle='#b8843a';for(let i=0;i<15;i++){const t=Math.PI+i*Math.PI/12;c.beginPath();c.arc(64+Math.cos(t)*30,52+Math.sin(t)*30,11,0,TAU);c.fill()}c.beginPath();c.ellipse(64,36,26,12,0,0,TAU);c.fill();
   c.fillStyle='#fff';c.beginPath();c.arc(52,62,4,0,TAU);c.arc(76,62,4,0,TAU);c.fill();c.fillStyle='#2a1a10';c.beginPath();c.arc(52,63,2,0,TAU);c.arc(76,63,2,0,TAU);c.fill();
   c.strokeStyle='#8a4a3a';c.lineWidth=3;c.beginPath();c.arc(64,76,10,.2,Math.PI-.2);c.stroke();
   c.fillStyle='#fff';c.fillRect(56,76,16,3);
