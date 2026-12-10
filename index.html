@@ -5388,35 +5388,43 @@ function cinMk(){if(_cm)return _cm;const c={};let m=new MB();
  m=new MB();m.box(0,0,0,1.7,.42,.9,0x5a3a24);m.box(0,.42,0,1.8,.06,1.0,0x3a2418);m.cyl(-.5,.48,0,.12,.4,0x2f9a4a,8,.12);m.cyl(.45,.48,.1,.14,.2,0xe0d0a0,8,.14);
  c.mesa=m.mesh();
  m=new MB();m.box(0,0,0,5.5,.04,3.4,0x2a3a6a);m.box(0,.01,0,4.6,.04,2.5,0x4a5a9a);c.tapete=m.mesh();
+ m=new MB();m.box(0,0,0,10,.1,8,0x8a6038);m.box(0,.1,0,9.6,.02,7.6,0x9a7040);
+ m.box(0,.1,-2.6,10,3.6,.3,0xe8dcc4);m.box(-5,.1,0,.3,3.6,8,0xd8ccb4);m.box(5,.1,0,.3,3.6,8,0xd8ccb4);m.box(0,.1,-2.6,10,.3,.35,0x6a4a30);
+ m.box(-2.2,1.2,-2.42,2,1.5,.08,0x9fd8f0,{e:3});m.box(-2.2,1.2,-2.38,2.2,.1,.1,0x6a4a30);m.box(-2.2,2.7,-2.38,2.2,.1,.1,0x6a4a30);
+ m.box(2.4,1.5,-2.42,1.5,1.1,.06,0xd8503c);m.box(2.4,1.6,-2.38,1.1,.8,.06,0xf4d060);
+ m.cyl(3.6,.1,-1.6,.18,1.7,0x5a3a24,8,.18);m.ball(3.6,2.0,-1.6,.6,.45,.6,0xfff0b0,0,8,6,{e:3});
+ m.cyl(-3.9,.1,-1.7,.5,.5,0x7a4a30,8,.5);m.ball(-3.9,1.2,-1.7,.7,.8,.7,0x2f9a4a,0,8,6);
+ c.sala=m.mesh();
  c.fum=[0xff4fa0,0x46e0ff,0xffe23c,0x8aff5a,0xb06bff,0xff8a2a].map(col=>{const q=new MB();q.ball(0,0,0,.62,.55,.62,col,3,7,5);return q.mesh()});
  c.conf=[0xff4fa0,0x46e0ff,0xffe23c,0x8aff5a,0xb06bff,0xffffff].map(col=>{const q=new MB();q.box(0,-.5,0,1,1,1,col,{e:3});return q.mesh()});
  return _cm=c}
 function zorgMesh(){if(typeof alienMesh==='undefined')return charMeshes[0];if(!alienMesh)alienMesh=buildPerson({alien:1,skin:0x78e098,shirt:0xb9c4d8,pants:0x8896ae,shoes:0x4a5468,sole:0x2a3040,hair:0x78e098,style:'bald',eye:0x05060a,build:'magro',tall:1.08,sleeve:0,chain:0});return alienMesh}
-ACTS.cabeca=t=>({aR:[-2.55,.25,-2.2],aL:[-2.55,.25,-2.2],hx:-.18,lean:-.08,hy:Math.sin(t*1.4)*.25,bob:Math.sin(t*3)*.01});
+ACTS.cabeca=t=>({aR:[-2.2,.95,-2.4],aL:[-2.2,.95,-2.4],hx:-.18,lean:-.08,hy:Math.sin(t*1.4)*.25,bob:Math.sin(t*3)*.01});
 const rot=(lx,lz,h)=>[lx*Math.cos(h)+lz*Math.sin(h),-lx*Math.sin(h)+lz*Math.cos(h)];
 /* cada cena: setup(S,hs) -> {dur,lines:[[t,texto]],cam(t)->[pos,alvo],draw(t,now),tick(t,dt)} */
 const CENAS={
- sofa:(S,hs)=>({dur:12,lines:[[3.6,'Zorg: "Isso foi por pouco, Tião."'],[6.4,'Tião: "Relaxa, parceiro. Agora é fumaça e paz."'],[9.2,'Zorg: "Nunca mais devo um centavo pra ninguém."']],
-  cam(t){const k=Math.min(1,t/12),r=lerp(10,5.2,ease(k)),a=hs+Math.sin(t*.25)*.6+(t<3?(3-t)*.15:0);return [[S[0]+Math.sin(a)*r,S[2]+lerp(3.2,1.5,ease(k)),S[1]+Math.cos(a)*r],[S[0],S[2]+1.0,S[1]]]},
+ sofa:(S,hs)=>({dur:12,lines:[[3.6,'Zorg: "Isso foi por pouco, Tião."'],[6.4,'Tião: "Relaxa, parceiro. Agora é só festa e paz."'],[9.2,'Zorg: "Nunca mais devo um centavo pra ninguém."']],
+  cam(t){const k=Math.min(1,t/12),r=lerp(6.2,4.0,ease(k)),a=hs+Math.sin(t*.3)*.45;return [[S[0]+Math.sin(a)*r,S[2]+lerp(2.4,1.5,ease(k)),S[1]+Math.cos(a)*r],[S[0],S[2]+1.0,S[1]]]},
   draw(t,now){const c=cinMk(),y=S[2];
-   draw(c.tapete,chain(T(S[0]+rot(0,2.2,hs)[0],y+.02,S[1]+rot(0,2.2,hs)[1]),RY(hs)));
-   draw(c.sofa,chain(T(S[0],y,S[1]),RY(hs)));draw(c.mesa,chain(T(S[0]+rot(0,2.1,hs)[0],y,S[1]+rot(0,2.1,hs)[1]),RY(hs)));
-   const ag=[[zorgMesh(),-.85,-1],[charMeshes[1],.85,1]];
-   for(const [g,sx,side] of ag){const k=ease(seg01(t,.3+(side>0?.5:0),3.1+(side>0?.5:0))),a=[sx+side*4.2*(1-k),3.6*(1-k)+.12],p=rot(a[0],a[1],hs);
+   draw(c.sala,chain(T(S[0],y+.0,S[1]),RY(hs)));draw(c.tapete,chain(T(S[0]+rot(0,2.2,hs)[0],y+.12,S[1]+rot(0,2.2,hs)[1]),RY(hs)));
+   draw(c.sofa,chain(T(S[0],y+.1,S[1]),RY(hs)));draw(c.mesa,chain(T(S[0]+rot(0,2.1,hs)[0],y+.12,S[1]+rot(0,2.1,hs)[1]),RY(hs)));
+   const ag=[[zorgMesh(),-.85,-1],[charMeshes[1],.85,1]];const y2=y+.1;
+   for(const [g,sx,side] of ag){const k=ease(seg01(t,.3+(side>0?.5:0),3.1+(side>0?.5:0))),a=[sx+side*4.2*(1-k),3.6*(1-k)+.28],p=rot(a[0],a[1],hs);
     const walking=k<1,hh=walking?hs+PI+Math.atan2(-side*(1-k)*4.2,-3.6*(1-k))*0+ (side>0?-1:1)*0.0:hs;
     let ang=hs;if(walking){const dx=-side*4.2,dz=-3.6;const v=rot(dx,dz,hs);ang=Math.atan2(v[0],v[1])}
     const sit=ease(seg01(t,3.1+(side>0?.5:0),3.9+(side>0?.5:0))),turn=sit;
     const hd=walking?ang:ang+wrap(hs-ang)*turn;
     const o={t:now,far:99,seed:side>0?3:1};if(walking){o.swing=Math.sin(now*7)*.7;o.phase=now*7;o.amp=.7}else{o.sit=1;if(t>3.9){o.talk=((t>3.6&&t<6)&&side<0)||((t>6.4&&t<9)&&side>0)?now:0}}
     const gy=terrainH(S[0]+p[0],S[1]+p[1])*0+y;
-    drawPerson(g,S[0]+p[0],gy+(walking?0:.52*sit),S[1]+p[1],hd,o)}},
-  tick(t,dt){if(t>3.9&&Math.random()<dt*8){const c=cinMk(),q=[[-.4,0],[.4,0]][Math.random()*2|0],pp=rot(q[0]*.8,.5,hs);parts.push({m:c.fum[Math.random()*6|0],x:S[0]+pp[0],y:S[2]+1.2,z:S[1]+pp[1],vx:(Math.random()-.5)*.5,vy:.9+Math.random()*.6,vz:(Math.random()-.5)*.5,g:0,life:3.2,max:3.2,size:.22,grow:.45,a:.6})}}}),
+    drawPerson(g,S[0]+p[0],y2+(walking?0:.02*sit),S[1]+p[1],hd,o)}},
+  tick(t,dt){if(t>3.9){const c=cinMk();if(Math.random()<dt*2.2){const pp=rot((Math.random()-.5)*5,-1.6,hs);parts.push({m:c.fum[Math.random()*6|0],x:S[0]+pp[0],y:S[2]+.3,z:S[1]+pp[1],vx:0,vy:.9,vz:0,g:0,life:3.4,max:3.4,size:.5,grow:0,a:.95})}
+   if(Math.random()<dt*20){const pp=rot((Math.random()-.5)*6,(Math.random()-.5)*3,hs);parts.push({m:c.conf[Math.random()*6|0],x:S[0]+pp[0],y:S[2]+3.3,z:S[1]+pp[1],vx:0,vy:-.5,vz:0,g:.8,life:2.6,max:2.6,size:.12,grow:0,a:1})}}}}),
  festa:(S,hs)=>({dur:4.2,lines:[],
   cam(t){const a=hs+.3+t*.5,r=lerp(7.5,4.6,ease(Math.min(1,t/4))),y0=S[2];return [[S[0]+Math.sin(a)*r,y0+lerp(.5,2,ease(Math.min(1,t/3))),S[1]+Math.cos(a)*r],[S[0],y0+1.3,S[1]]]},
   draw(t,now){CINE.own=1;const jump=Math.abs(Math.sin(t*5))*(t>.5?.55:0);drawPerson(playerMesh,S[0],S[2]+jump,S[1],hs+Math.sin(t*1.5)*.5,{t:now,far:99,cheer:now,seed:1});CINE.own=0},
   tick(t,dt){if(Math.random()<dt*30&&t<3.4){const c=cinMk();parts.push({m:c.conf[Math.random()*6|0],x:S[0]+(Math.random()-.5)*5,y:S[2]+5.5+Math.random()*2,z:S[1]+(Math.random()-.5)*5,vx:(Math.random()-.5)*2,vy:-1,vz:(Math.random()-.5)*2,g:1.2,life:3,max:3,size:.2,grow:0,a:1})}}}),
  reacao:(S,hs)=>({dur:3.6,lines:[[.8,'Uau... olha só como tá essa casa!']],
-  cam(t){const a=hs+.5-t*.25,r=lerp(6.5,5,ease(Math.min(1,t/3.5)));return [[S[0]+Math.sin(a)*r,S[2]+1.4,S[1]+Math.cos(a)*r],[S[0],S[2]+1.5,S[1]]]},
+  cam(t){const a=hs+PI-.7+t*.12,r=lerp(5,3.6,ease(Math.min(1,t/3.5)));return [[S[0]+Math.sin(a)*r,S[2]+1.7,S[1]+Math.cos(a)*r],[S[0]+Math.sin(hs)*4,S[2]+2.6,S[1]+Math.cos(hs)*4]]},
   draw(t,now){CINE.own=1;drawPerson(playerMesh,S[0],S[2],S[1],hs+PI*.0+Math.sin(t)*.1,{t:now,far:99,act:'cabeca',seed:1});CINE.own=0},tick(){}})
 };
 function cinePlay(nome,then,faceTo){
@@ -5439,7 +5447,9 @@ const _scCine=setCamera;
 setCamera=function(now,dt){_scCine(now,dt);if(CINE.on){const c=CINE.sc.cam(CINE.t);camPos=c[0];camT=c[1]}};
 const _dpCine=drawPerson;drawPerson=function(g,x,y,z,h,o){if(CINE.on&&g===playerMesh&&!CINE.own)return;return _dpCine.call(this,g,x,y,z,h,o)};
 function drawCine(now){if(CINE.on)CINE.sc.draw(CINE.t,now)}
-const _smCine=startMission;startMission=function(m){if(m.cenaIni&&!m._vista&&!CINE.on){m._vista=1;cinePlay(m.cenaIni,()=>_smCine(m));return}_smCine(m)};
+const _smCine=startMission;startMission=function(m){if(m.cenaIni&&!m._vista&&!CINE.on){m._vista=1;cinePlay(m.cenaIni,()=>_smCine(m),m.cenaTo?Math.atan2(m.cenaTo[0]-pl.x,m.cenaTo[1]-pl.z):null);return}_smCine(m)};
+
+{const c=MISSIONS.find(x=>x.id==='chave');if(c){c.cenaIni='reacao';c.cenaTo=APE}}
 
 /* ---------- estado ---------- */
 const SAVE='santaBrasa.v2';
