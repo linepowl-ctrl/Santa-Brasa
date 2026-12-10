@@ -2605,7 +2605,7 @@ function drawGore(){for(const d of debris){if(Math.abs(d.x-focusX)>60||Math.abs(
 /* ---------- gore em você, na turma e online: membros arrancados e hemorragia ---------- */
 let GR2={acc:0,last:0};
 function plSever(bit,dx,dz){pl.g=playerMesh;pl.lost=pl.lost||0;if(pl.state)pl.state=undefined;const ok=sever(pl,bit,dx,dz);if(ok){pl.bleedOut=Math.max(pl.bleedOut||0,38);pl.bleed=Math.max(pl.bleed||0,5);toast('Você tá sangrando! Cure ou vai desmaiar.',3)}return ok}
-const _huG=hurt;hurt=function(n){const b=pl.hp;_huG(n);try{if(pl.hp<b&&cfg.gore>=3&&!pl.veh&&n>=10){const r=Math.random();if(r<(n>=22?.2:.07)){const l=[1,2,4,8].filter(x=>!((pl.lost||0)&x));if(l.length){const a=Math.random()*6.28;plSever(l[Math.random()*l.length|0],Math.sin(a),Math.cos(a))}}
+const _huG=hurt;hurt=function(n){const b=pl.hp;_huG(n);try{if(pl.hp<b&&cfg.gore>=3&&!pl.veh&&n>=26){const r=Math.random();if(r<.2){const l=[1,2,4,8].filter(x=>!((pl.lost||0)&x));if(l.length){const a=Math.random()*6.28;plSever(l[Math.random()*l.length|0],Math.sin(a),Math.cos(a))}}
  if(pl.hp<=0&&n>=25){const h=[pl.x,1.8,pl.z];blood(h[0],h[1],h[2],36,0,0,6);screenBlood&&screenBlood(5);popup(pl.x,2.4,pl.z,'SPLAT!','ko')}}}catch(e){}};
 const _rbG=resetBody;resetBody=function(){_rbG.apply(this,arguments);pl.lost=0;pl.bleedOut=0};
 const _dpG=drawPerson;drawPerson=function(g,x,y,z,h,o){if(g===playerMesh&&pl.lost&&o&&!o.lost)o=Object.assign({},o,{lost:pl.lost});return _dpG.call(this,g,x,y,z,h,o)};
@@ -3929,8 +3929,10 @@ function updateMission(dt){const ms=mission;if(!ms||!ms.started||ms.switching||p
   if(ms.far>4)return failMission('O furgão sumiu.');if(ms.near>3)return failMission('Perceberam você.');
   if(!v.route.length){ms.end=(ms.end||0)+dt;if(ms.end>9){const i=vehicles.indexOf(v);nextStep();return}}}}
 function winMission(){const m=mission.m;cleanupMission(true);mission=null;
- speak(m.end,()=>{cfg.done.push(m.id);pay(m.reward);SND.win();wanted=0;
-  titleCard('MISSÃO CUMPRIDA',m.name,`+ $${m.reward}   ·   ${cfg.done.length} de ${MISSIONS.length}`,m.ch,4.5,'win');
+ speak(m.end,()=>{cfg.done.push(m.id);pay(m.reward);SND.win();wanted=0;wantedCool=0;try{removeCops()}catch(_){}
+  const _fim=()=>{let ex='';if(m.action&&hasGun()){giveWeapon('pistola',20);ex='   ·   + 20 munição'}
+  titleCard('MISSÃO COMPLETA',m.name,`+ $${m.reward}   ·   + respeito${ex}   ·   ${cfg.done.length} de ${MISSIONS.length}`,m.ch,5.5,'win')};
+  if(typeof cinePlay==='function'&&!NET.on)cinePlay(m.sofa?'sofa':'festa',_fim);else _fim();
   if(m.id==='virada')setTimeout(()=>titleCard('FIM DO CAPÍTULO 1','Santa Brasa é nossa','Continue explorando a cidade',-1,8,'win'),4800);save()})}
 function failMission(why){if(!mission)return;const who=mission.m.ch;cleanupMission();mission=null;dialog=null;$('dlg').hidden=true;SND.fail();titleCard('MISSÃO FALHOU',why,'Volte ao marcador pra tentar de novo',who,3.5,'fail');markerLock=true}
 
@@ -5343,6 +5345,102 @@ function gradeSA(w,h,inside){try{const hr=cfg.hour||12,day=hr>=6.5&&hr<=17.5?1:h
  gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);use(SAG);gl.vertexAttribPointer(0,3,gl.FLOAT,false,12,0);gl.uniform3f(SAG.u.uTint,t[0],t[1],t[2]);gl.uniform1f(SAG.u.uVig,.55);gl.drawArrays(gl.TRIANGLES,0,3);
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.DEPTH_TEST)}catch(e){}}
 
+/* ---------- fila de missões, cena do sofá, ossos quebrados e queda de verdade ---------- */
+/* 1) uma missão libera a próxima (fila única) */
+let _chainOk=false;
+function encadeia(){_chainOk=true;const ordem=['bolo','envelopes','chave','cola','ferro','mira','carga','ilha','ceu','virada','zorg1','zorg2','zorg3'];
+ const resto=MISSIONS.filter(m=>!ordem.includes(m.id)).map(m=>m.id),all=ordem.concat(resto);
+ for(let i=1;i<all.length;i++){const m=MISSIONS.find(x=>x.id===all[i]);if(!m)continue;let j=i-1,pv;while(j>=0&&!(pv=MISSIONS.find(x=>x.id===all[j])))j--;
+  if(pv)m.after=[pv.id]}}
+/* 2) espalha os começos das missões pelo mapa grande (acha um chão firme perto do lugar) */
+const SPREAD={ferro:[-720,-390],mira:[-600,-860],carga:[-1002,-398],cola:[32,-935]};let _spreadOk=false;
+function achaChao(x,z){for(let r=0;r<260;r+=8)for(let a=0;a<6.28;a+=.7){const px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
+  if(isWater(px,pz,6)||mtTotal(px,pz)>.2||terrainH(px,pz)>.8||Math.abs(terrainH(px+4,pz)-terrainH(px-4,pz))>.5||Math.abs(terrainH(px,pz+4)-terrainH(px,pz-4))>.5)continue;
+  let bad=false;for(const dx of [-3,0,3])for(const dz of [-3,0,3])if(blocked(px+dx,1,pz+dz))bad=true;if(!bad)return [px,pz]}return null}
+const _upCenas=update;
+update=function(dt){_upCenas(dt);
+ if(started&&!_chainOk)encadeia();
+ if(started&&!_spreadOk&&_ljDone){_spreadOk=true;for(const k in SPREAD){const m=MISSIONS.find(x=>x.id===k),p=achaChao(SPREAD[k][0],SPREAD[k][1]);if(m&&p)m.at=[p[0],p[1]]}}
+ /* ossos */
+ const B=pl.broken;if(B){if(B.leg>0)B.leg-=dt;if(B.arm>0)B.arm-=dt;if(B.leg<=0&&B.arm<=0)pl.broken=null}
+ if(pl.veh||pl.swim){pl._py=pl.y;pl._pvy=pl.vy;return}
+ const py=pl._py||0,pv=pl._pvy||0;
+ if(py>0.02&&pl.y<=0&&pv<-15&&!(typeof CHUTE!=='undefined'&&CHUTE.open)){const v=-pv,dano=Math.max(0,(v-13)*4.2);if(dano>0){pl.hurt=0;hurt(dano);
+   if(v>19)quebra('leg');if(v>25&&Math.random()<.6)quebra('arm');if(v>16&&v<=19&&Math.random()<.4)quebra('leg');sfx(70,.3,'sawtooth',.2,40);try{screenBlood&&screenBlood(v>25?4:2)}catch(_){}}}
+ pl._py=pl.y;pl._pvy=pl.vy;
+ if(pl.broken&&pl.broken.leg>0&&pl._lx!=null){pl.x=pl._lx+(pl.x-pl._lx)*.55;pl.z=pl._lz+(pl.z-pl._lz)*.55}
+ pl._lx=pl.x;pl._lz=pl.z};
+function quebra(que){if(!pl.broken)pl.broken={leg:0,arm:0};if(pl.broken[que]>0)return;pl.broken[que]=110;
+ toast(que==='leg'?'🦴 Você quebrou a PERNA! Anda mancando. Durma ou coma pra curar.':'🦴 Você quebrou o BRAÇO! Seu soco ficou fraco.',4);SND.hit&&SND.hit()}
+/* soco que quebra: dano de pancada comum vira osso quebrado em vez de membro arrancado */
+const _huCenas=hurt;hurt=function(n){const b=pl.hp;_huCenas(n);try{if(pl.hp<b&&n>=6&&n<26&&!pl.veh&&Math.random()<.1)quebra(Math.random()<.5?'leg':'arm')}catch(_){}};
+const _atCenas=attack;attack=function(k){if(pl.broken&&pl.broken.arm>0&&k!=='kick'&&Math.random()<.55){toast('Braço quebrado! 🦴',1.2);return}return _atCenas.apply(this,arguments)};
+const _rbCenas=resetBody;resetBody=function(){_rbCenas.apply(this,arguments);pl.broken=null};
+
+/* ---------- cenas 3D de cinema: câmera livre, personagens de verdade, fumaça, confete ---------- */
+const CINE={on:0,t:0,dur:0,sc:null,S:[0,0],hs:0,then:null,x0:0,z0:0,own:0,cap:'',txt:[]};
+let _cm=null;
+function cinMk(){if(_cm)return _cm;const c={};let m=new MB();
+ const R=0x8a2f3c,R2=0xa63f50;
+ m.box(0,.05,0,3.7,.45,1.3,R);m.box(-.95,.5,.05,1.7,.22,1.1,R2);m.box(.95,.5,.05,1.7,.22,1.1,R2);m.box(0,.5,-.52,3.7,1.0,.28,R);m.box(-1.9,.05,0,.3,.85,1.3,0x6e2230);m.box(1.9,.05,0,.3,.85,1.3,0x6e2230);
+ for(const x of [-1.7,1.7])for(const z of [-.5,.5])m.box(x,0,z,.14,.1,.14,0x2a1a14);
+ c.sofa=m.mesh();
+ m=new MB();m.box(0,0,0,1.7,.42,.9,0x5a3a24);m.box(0,.42,0,1.8,.06,1.0,0x3a2418);m.cyl(-.5,.48,0,.12,.4,0x2f9a4a,8,.12);m.cyl(.45,.48,.1,.14,.2,0xe0d0a0,8,.14);
+ c.mesa=m.mesh();
+ m=new MB();m.box(0,0,0,5.5,.04,3.4,0x2a3a6a);m.box(0,.01,0,4.6,.04,2.5,0x4a5a9a);c.tapete=m.mesh();
+ c.fum=[0xff4fa0,0x46e0ff,0xffe23c,0x8aff5a,0xb06bff,0xff8a2a].map(col=>{const q=new MB();q.ball(0,0,0,.62,.55,.62,col,3,7,5);return q.mesh()});
+ c.conf=[0xff4fa0,0x46e0ff,0xffe23c,0x8aff5a,0xb06bff,0xffffff].map(col=>{const q=new MB();q.box(0,-.5,0,1,1,1,col,{e:3});return q.mesh()});
+ return _cm=c}
+function zorgMesh(){if(typeof alienMesh==='undefined')return charMeshes[0];if(!alienMesh)alienMesh=buildPerson({alien:1,skin:0x78e098,shirt:0xb9c4d8,pants:0x8896ae,shoes:0x4a5468,sole:0x2a3040,hair:0x78e098,style:'bald',eye:0x05060a,build:'magro',tall:1.08,sleeve:0,chain:0});return alienMesh}
+ACTS.cabeca=t=>({aR:[-2.55,.25,-2.2],aL:[-2.55,.25,-2.2],hx:-.18,lean:-.08,hy:Math.sin(t*1.4)*.25,bob:Math.sin(t*3)*.01});
+const rot=(lx,lz,h)=>[lx*Math.cos(h)+lz*Math.sin(h),-lx*Math.sin(h)+lz*Math.cos(h)];
+/* cada cena: setup(S,hs) -> {dur,lines:[[t,texto]],cam(t)->[pos,alvo],draw(t,now),tick(t,dt)} */
+const CENAS={
+ sofa:(S,hs)=>({dur:12,lines:[[3.6,'Zorg: "Isso foi por pouco, Tião."'],[6.4,'Tião: "Relaxa, parceiro. Agora é fumaça e paz."'],[9.2,'Zorg: "Nunca mais devo um centavo pra ninguém."']],
+  cam(t){const k=Math.min(1,t/12),r=lerp(10,5.2,ease(k)),a=hs+Math.sin(t*.25)*.6+(t<3?(3-t)*.15:0);return [[S[0]+Math.sin(a)*r,S[2]+lerp(3.2,1.5,ease(k)),S[1]+Math.cos(a)*r],[S[0],S[2]+1.0,S[1]]]},
+  draw(t,now){const c=cinMk(),y=S[2];
+   draw(c.tapete,chain(T(S[0]+rot(0,2.2,hs)[0],y+.02,S[1]+rot(0,2.2,hs)[1]),RY(hs)));
+   draw(c.sofa,chain(T(S[0],y,S[1]),RY(hs)));draw(c.mesa,chain(T(S[0]+rot(0,2.1,hs)[0],y,S[1]+rot(0,2.1,hs)[1]),RY(hs)));
+   const ag=[[zorgMesh(),-.85,-1],[charMeshes[1],.85,1]];
+   for(const [g,sx,side] of ag){const k=ease(seg01(t,.3+(side>0?.5:0),3.1+(side>0?.5:0))),a=[sx+side*4.2*(1-k),3.6*(1-k)+.12],p=rot(a[0],a[1],hs);
+    const walking=k<1,hh=walking?hs+PI+Math.atan2(-side*(1-k)*4.2,-3.6*(1-k))*0+ (side>0?-1:1)*0.0:hs;
+    let ang=hs;if(walking){const dx=-side*4.2,dz=-3.6;const v=rot(dx,dz,hs);ang=Math.atan2(v[0],v[1])}
+    const sit=ease(seg01(t,3.1+(side>0?.5:0),3.9+(side>0?.5:0))),turn=sit;
+    const hd=walking?ang:ang+wrap(hs-ang)*turn;
+    const o={t:now,far:99,seed:side>0?3:1};if(walking){o.swing=Math.sin(now*7)*.7;o.phase=now*7;o.amp=.7}else{o.sit=1;if(t>3.9){o.talk=((t>3.6&&t<6)&&side<0)||((t>6.4&&t<9)&&side>0)?now:0}}
+    const gy=terrainH(S[0]+p[0],S[1]+p[1])*0+y;
+    drawPerson(g,S[0]+p[0],gy+(walking?0:.52*sit),S[1]+p[1],hd,o)}},
+  tick(t,dt){if(t>3.9&&Math.random()<dt*8){const c=cinMk(),q=[[-.4,0],[.4,0]][Math.random()*2|0],pp=rot(q[0]*.8,.5,hs);parts.push({m:c.fum[Math.random()*6|0],x:S[0]+pp[0],y:S[2]+1.2,z:S[1]+pp[1],vx:(Math.random()-.5)*.5,vy:.9+Math.random()*.6,vz:(Math.random()-.5)*.5,g:0,life:3.2,max:3.2,size:.22,grow:.45,a:.6})}}}),
+ festa:(S,hs)=>({dur:4.2,lines:[],
+  cam(t){const a=hs+.3+t*.5,r=lerp(7.5,4.6,ease(Math.min(1,t/4))),y0=S[2];return [[S[0]+Math.sin(a)*r,y0+lerp(.5,2,ease(Math.min(1,t/3))),S[1]+Math.cos(a)*r],[S[0],y0+1.3,S[1]]]},
+  draw(t,now){CINE.own=1;const jump=Math.abs(Math.sin(t*5))*(t>.5?.55:0);drawPerson(playerMesh,S[0],S[2]+jump,S[1],hs+Math.sin(t*1.5)*.5,{t:now,far:99,cheer:now,seed:1});CINE.own=0},
+  tick(t,dt){if(Math.random()<dt*30&&t<3.4){const c=cinMk();parts.push({m:c.conf[Math.random()*6|0],x:S[0]+(Math.random()-.5)*5,y:S[2]+5.5+Math.random()*2,z:S[1]+(Math.random()-.5)*5,vx:(Math.random()-.5)*2,vy:-1,vz:(Math.random()-.5)*2,g:1.2,life:3,max:3,size:.2,grow:0,a:1})}}}),
+ reacao:(S,hs)=>({dur:3.6,lines:[[.8,'Uau... olha só como tá essa casa!']],
+  cam(t){const a=hs+.5-t*.25,r=lerp(6.5,5,ease(Math.min(1,t/3.5)));return [[S[0]+Math.sin(a)*r,S[2]+1.4,S[1]+Math.cos(a)*r],[S[0],S[2]+1.5,S[1]]]},
+  draw(t,now){CINE.own=1;drawPerson(playerMesh,S[0],S[2],S[1],hs+PI*.0+Math.sin(t)*.1,{t:now,far:99,act:'cabeca',seed:1});CINE.own=0},tick(){}})
+};
+function cinePlay(nome,then,faceTo){
+ if(CINE.on||NET.on||pl.veh||pl.swim||pl.inside||!CENAS[nome]){then&&then();return}
+ const hs=faceTo!=null?faceTo:wrap(pl.h),F=nome==='sofa'?7:0,x=pl.x+Math.sin(pl.h)*F,z=pl.z+Math.cos(pl.h)*F;
+ const S=[x,z,groundY(x,z)*.6];
+ const sc=CENAS[nome](S,nome==='sofa'?wrap(pl.h+PI):hs);
+ Object.assign(CINE,{on:1,t:0,dur:sc.dur,sc,S,then,x0:pl.x,z0:pl.z,lines:sc.lines.slice(),cap:''});
+ if(!document.getElementById('cineUI')){const d=document.createElement('div');d.id='cineUI';d.style.cssText='position:fixed;inset:0;z-index:55;pointer-events:none;display:none';
+  d.innerHTML='<div style="position:absolute;left:0;right:0;top:0;height:11%;background:#000"></div><div style="position:absolute;left:0;right:0;bottom:0;height:17%;background:#000;color:#fff3d8;font-size:20px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 14px" id="cineT"></div>';document.body.appendChild(d)}
+ $('cineUI').style.display='block';$('cineT').textContent='';$('hud').classList.add('off');try{$('dlg').hidden=true}catch(_){}}
+function cutSofa(then){cinePlay('sofa',then)}
+function cineEnd(){CINE.on=0;$('cineUI').style.display='none';$('hud').classList.remove('off');const f=CINE.then;CINE.then=null;f&&f()}
+const _upCine=update;
+update=function(dt){if(CINE.on){CINE.t+=dt;pl.x=CINE.x0;pl.z=CINE.z0;pl.swing=0;pl.hurt=Math.max(pl.hurt,1);
+  while(CINE.lines.length&&CINE.t>=CINE.lines[0][0])$('cineT').textContent=CINE.lines.shift()[1];
+  CINE.sc.tick(CINE.t,dt);if(CINE.t>=CINE.dur){cineEnd()}}
+ _upCine(dt)};
+const _scCine=setCamera;
+setCamera=function(now,dt){_scCine(now,dt);if(CINE.on){const c=CINE.sc.cam(CINE.t);camPos=c[0];camT=c[1]}};
+const _dpCine=drawPerson;drawPerson=function(g,x,y,z,h,o){if(CINE.on&&g===playerMesh&&!CINE.own)return;return _dpCine.call(this,g,x,y,z,h,o)};
+function drawCine(now){if(CINE.on)CINE.sc.draw(CINE.t,now)}
+const _smCine=startMission;startMission=function(m){if(m.cenaIni&&!m._vista&&!CINE.on){m._vista=1;cinePlay(m.cenaIni,()=>_smCine(m));return}_smCine(m)};
+
 /* ---------- estado ---------- */
 const SAVE='santaBrasa.v2';
 const store={get(k=SAVE){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(d){try{localStorage.setItem(SAVE,JSON.stringify(d))}catch(e){}},del(){try{localStorage.removeItem(SAVE);localStorage.removeItem('santaBrasa.v1')}catch(e){}}};
@@ -5659,7 +5757,7 @@ function updatePlayer(dt){
  else{pl.sprinting=false;pl.swing*=Math.exp(-12*dt);if(Math.abs(pl.swing)<.03)pl.swing=0}
  if(pl.block){const foe=findFoe(4.5);if(foe)pl.h=wrap(pl.h+wrap(Math.atan2(foe.x-pl.x,foe.z-pl.z)-pl.h)*Math.min(1,dt*10))}
  if(cfg.jet&&(hold.jump||keys[' '])&&pl.down<=0&&!pl.inside&&jatoGas(dt)){if(pl.swim){saiDaAgua();pl.y=.6}if(pl.y<=0)pl.y=.06;pl.vy=Math.min(pl.y>46?0:8,pl.vy+44*dt);jetFlames()}
- if(pl.y>0||pl.vy){pl.vy-=19*(cfg.moon?.32:1)*dt;if(cfg.jet&&pl.vy<-9)pl.vy=-9;pl.y+=pl.vy*dt;if(pl.y<=0){pl.y=0;pl.vy=0}if(cfg.jet){pl.x=clamp(pl.x,WEST-30,EAST+30);pl.z=clamp(pl.z,NORTH-30,SEA-4)}}
+ if(pl.y>0||pl.vy){pl.vy-=19*(cfg.moon?.32:1)*dt;if(cfg.jet&&pl.vy<-9&&(hold.jump||keys[' ']))pl.vy=-9;pl.y+=pl.vy*dt;if(pl.y<=0){pl.y=0;pl.vy=0}if(cfg.jet){pl.x=clamp(pl.x,WEST-30,EAST+30);pl.z=clamp(pl.z,NORTH-30,SEA-4)}}
  pushOut(pl,.45,pl.y+.42,pl.swim?3:0);
  if(pl.swim){pl.x=clamp(pl.x,WEST-60,EAST+60);pl.z=clamp(pl.z,NORTH-60,SEA+60);nadando(dt,mag>.12,pl.sprinting);if(cfg.jet&&pl.y>.5||!isWater(pl.x,pl.z,0,true))saiDaAgua()}
  else if(!pl.inside&&pl.y<=.05&&isWater(pl.x,pl.z))entraNaAgua();
@@ -5816,7 +5914,7 @@ function render(now,dt){
  if(!inside){drawGore();drawRivalShots();drawLifeProps(now);drawPraia();drawEggs(now);/*setas no chão removidas: rota só no mapinha*/0&&drawRouteArrows(now)}
  for(const p of parts)draw(p.m,chain(T(p.x,p.y,p.z),RY(p.rest?p.size*40:p.life*5),SC(p.size,p.size,p.size)),p.a*Math.min(1,p.life/p.max*1.6));
  for(const f of fx){if(f.t==='ring'){const r=Math.max(.1,f.r*(1-(1-f.k)**2));draw(fxM.ring[f.col],chain(T(f.x,f.y,f.z),SC(r,1,r)),(1-f.k)*.9)}else{const r=f.r*(.35+f.k*.75);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);draw(fxM.ball,chain(T(f.x,f.y,f.z),SC(r,r*.8,r)),(1-f.k)*.75);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}}
- drawDomain(now);if(typeof drawNatal==='function')drawNatal(now);drawChute(now);drawJato(now);drawEvento(now);
+ drawDomain(now);if(typeof drawNatal==='function')drawNatal(now);drawChute(now);drawJato(now);drawEvento(now);drawCine(now);
  for(const t of tracers){const dx=t.x1-t.x0,dy=t.y1-t.y0,dz=t.z1-t.z0,h=Math.hypot(dx,dz),l=Math.hypot(h,dy);draw(cubeM.flash,chain(T((t.x0+t.x1)/2,(t.y0+t.y1)/2,(t.z0+t.z1)/2),RY(Math.atan2(dx,dz)),RX(-Math.atan2(dy,h)),SC(.045,.045,l)),.8)}
  if(rain>.05&&!sw){for(let k=0;k<2;k++)draw(rainM,T(camPos[0],camPos[1]-22*k+22-((now*34)%22)-8,camPos[2]),rain*.34)}
  gl.depthMask(true);gl.disable(gl.BLEND);
