@@ -6154,7 +6154,10 @@ const NOVIDADES=[
   '👾 Pokéjon AR: capture bichinhos pelo mapa',
   '👵 Vovós reclamam quando você tira foto',
   '👁️ FNEFAR: sobreviva 5 noites',
-  '🏋 Academia sem fome, boneco só engorda se ficar gordo']]];
+  '🏋 Academia sem fome, boneco só engorda se ficar gordo']],
+ ['PACOTE 5',[
+  '🎨 Personalizar: pele, cabelo, roupa, corpo e altura (tela de escolher e menu ≡)',
+  '🛋 Decorar casa: sofá, cama, TV, planta e mais (menu ≡ dentro de casa)']]];
 function novidadesShow(){
  const P=$('pause');
  sheetOpen(o=>{
@@ -6577,6 +6580,109 @@ ARC_MAKE.push(()=>{
   if(G.power<=0&&!G.over)arcTxt(c,'SEM ENERGIA...',240,150,28,'#f55','center');
   if(G.over){c.fillStyle='#000a';c.fillRect(0,0,480,270);arcTxt(c,G.msg,240,140,28,'#fff','center')}};
  return G});
+
+/* ---------- v9g: personalizar personagem + decorar casa ---------- */
+const SKIN9=[0xf6d2b8,0xf0c3a0,0xe3ab84,0xc68a5e,0xa86e48,0x8a5636,0x5e3a28,0x3a2418,0x78e098,0xb9c4d8];
+const SHOE9=[0x222222,0xf4f0e8,0x7a4a2a,0xd8423f,0x2f8fe0,0xf2c94c,0xff7ac8];
+const BUILD9=[['magro','Magro'],['atleta','Atleta'],['normal','Normal'],['forte','Forte'],['gordo','Gordo']];
+const TALL9=[['Baixo',.92],['Médio',1],['Alto',1.1]];
+const _sa9=shopApply;
+shopApply=function(i){
+ _sa9(i);
+ try{
+  const c=CHARS[i];if(!c)return;const s=(cfg.shop&&cfg.shop[i])||{};
+  if(s.skin==null&&!s.build&&s.tall==null&&s.shoes==null)return;
+  const L=c.look;
+  if(s.skin!=null)L.skin=s.skin;if(s.build)L.build=s.build;if(s.tall!=null)L.tall=s.tall;if(s.shoes!=null)L.shoes=s.shoes;
+  charMeshes[i]=buildPerson(L);if(cfg.ch===i&&!pl.alien)playerMesh=charMeshes[i]}
+ catch(e){console.error('personalizar',e)}};
+function custStyle(){if(document.getElementById('custCss'))return;const s=document.createElement('style');s.id='custCss';s.textContent='#custUI{position:fixed;inset:0;z-index:300;background:#120c1cf2;color:#ffecd2;overflow-y:auto;padding:14px;font:700 15px system-ui;-webkit-overflow-scrolling:touch}#custUI h2{margin:4px 0 8px}#custUI .sw{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}#custUI .sw button{min-width:44px;height:44px;border-radius:10px;border:3px solid #ffecd255;font:700 14px system-ui;padding:0 10px;background:#2a1d3a;color:#ffecd2}#custUI .sw button.on{border-color:#ffd23c;box-shadow:0 0 0 2px #ffd23c}#custUI .top{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}';document.head.appendChild(s)}
+function custOpen(i){
+ if(i==null||!CHARS[i])i=cfg.ch;
+ custStyle();const old=document.getElementById('custUI');if(old)old.remove();
+ const o=document.createElement('div');o.id='custUI';document.body.appendChild(o);
+ const st=()=>{cfg.shop=cfg.shop||{};return cfg.shop[i]=cfg.shop[i]||{}};
+ const put=(k,v)=>{st()[k]=v;try{shopApply(i)}catch(e){}save();draw()};
+ const draw=()=>{
+  o.textContent='';const s=(cfg.shop&&cfg.shop[i])||{},L=CHARS[i].look,h=document.createElement('h2');h.textContent='🎨 Personalizar · '+CHARS[i].short;o.appendChild(h);
+  const p=document.createElement('p');p.textContent='É de graça! Os poderes do personagem continuam iguais. Veja o resultado ao jogar.';o.appendChild(p);
+  const row=(t,items,isOn,fn,col)=>{const l=document.createElement('div');l.textContent=t;o.appendChild(l);const g=document.createElement('div');g.className='sw';
+   items.forEach(it=>{const b=document.createElement('button');if(col){b.style.background=hx(it);b.textContent=''}else b.textContent=it[1];if(isOn(it))b.className='on';b.onclick=()=>fn(it);g.appendChild(b)});o.appendChild(g)};
+  row('Cor da pele',SKIN9,c=>(s.skin??L.skin)===c,c=>put('skin',c),1);
+  row('Cabelo',SHOP.style,c=>(s.style||L.style)===c[0],c=>put('style',c[0]));
+  row('Cor do cabelo',SHOP.hair,c=>(s.hair??L.hair)===c,c=>put('hair',c),1);
+  row('Camisa',SHOP.shirt,c=>(s.shirt??L.shirt)===c,c=>put('shirt',c),1);
+  row('Calça',SHOP.pants,c=>(s.pants??L.pants)===c,c=>put('pants',c),1);
+  row('Sapato',SHOE9,c=>(s.shoes??L.shoes)===c,c=>put('shoes',c),1);
+  row('Corpo',BUILD9,c=>(s.build||L.build)===c[0],c=>put('build',c[0]));
+  row('Altura',TALL9,c=>Math.abs((s.tall??L.tall)-c[1])<.01,c=>put('tall',c[1]));
+  const t=document.createElement('div');t.className='top';o.appendChild(t);
+  t.appendChild(button('↩ Voltar ao original','opt',()=>{if(cfg.shop)delete cfg.shop[i];try{shopApply(i)}catch(e){}save();draw();toast('Visual original!',1.5)}));
+  t.appendChild(button('✔ Pronto','go',()=>o.remove()))};
+ draw()}
+(function(){const pl_=$('play');if(pl_)pl_.before(button('🎨 PERSONALIZAR','opt',()=>{try{custOpen(typeof pickCh==='number'?pickCh:cfg.ch)}catch(e){console.error(e)}}));
+ const r=$('resume');if(r){r.after(button('🛋 Decorar casa','opt',()=>{try{decoOpen()}catch(e){console.error(e)}}));r.after(button('🎨 Personalizar','opt',()=>{try{custOpen(cfg.ch)}catch(e){console.error(e)}}))}})();
+
+/* ---------- decorar casa ---------- */
+const DECO=[
+ ['sofa','🛋 Sofá',60,[0x8a3a3a,0x3a5a8a,0x4a4a52,0xc8a870]],
+ ['cama','🛏 Cama de casal',90,[0xe8e4da,0x3d78c9,0xd8423f,0x2f8f5a]],
+ ['pol','💺 Poltrona',40,[0x7a4a90,0xd8a84a,0x2f8f5a,0x3a3a42]],
+ ['mesa','☕ Mesa de centro',30,[0x8a5a30,0xe8e0d0,0x2a2a30]],
+ ['tv','📺 TV',70,[0x111118]],
+ ['est','📚 Estante',50,[0x8a5a30,0xe8e0d0,0x3a3a42]],
+ ['pla','🪴 Planta',15,[0x2f8f4a]],
+ ['tap','🟫 Tapete',20,[0xd8423f,0x3d78c9,0xf2c94c,0x7a4a90]],
+ ['lum','💡 Luminária',25,[0xffe9a8]],
+ ['gel','🧊 Geladeira',80,[0xe8e8ee,0x2a2a30]]];
+const DECOM={};
+function decoMesh(k,ci){
+ const key=k+':'+ci;if(DECOM[key])return DECOM[key];
+ const d=DECO.find(x=>x[0]===k),c=d[3][ci]??d[3][0],m=new MB();
+ if(k==='sofa'){m.box(0,0,0,2.2,.45,.95,c);m.box(0,.45,-.38,2.2,.55,.2,c);m.box(-1.0,.45,0,.2,.3,.9,c);m.box(1.0,.45,0,.2,.3,.9,c);m.box(0,.45,.05,1.6,.12,.7,0xffffff&c|0x202020)}
+ else if(k==='cama'){m.box(0,0,0,1.7,.4,2.2,0x6a4a2a);m.box(0,.4,.05,1.6,.2,2.0,c);m.box(0,.55,-.8,1.4,.12,.5,0xf4f0e8);m.box(0,.4,-1.1,1.7,.9,.12,0x6a4a2a)}
+ else if(k==='pol'){m.box(0,0,0,.95,.4,.9,c);m.box(0,.4,-.35,.95,.6,.2,c);m.box(-.45,.4,0,.12,.28,.8,c);m.box(.45,.4,0,.12,.28,.8,c)}
+ else if(k==='mesa'){m.box(0,.35,0,1.1,.08,.7,c);for(const a of[-1,1])for(const b of[-1,1])m.box(a*.45,0,b*.27,.08,.35,.08,0x222222)}
+ else if(k==='tv'){m.box(0,0,0,1.2,.5,.5,0x6a4a2a);m.box(0,.5,0,1.1,.65,.08,0x111118);m.box(0,.55,.045,.98,.52,.02,0x2a6ab0,{e:3})}
+ else if(k==='est'){m.box(0,0,0,1.2,1.9,.4,c);for(let y=.4;y<1.9;y+=.45)m.box(0,y,.02,1.1,.04,.36,0x222222);for(let y=.45;y<1.8;y+=.45)m.box(-.3,y,.05,.3,.3,.25,0xd8423f),m.box(.25,y,.05,.35,.3,.25,0x3d78c9)}
+ else if(k==='pla'){m.cyl(0,0,0,.3,.45,0xb85a30,8);m.ball(0,1,0,.5,.55,.5,c,0,8,6);m.ball(.2,1.35,.1,.3,.3,.3,0x3fae5a,0,6,5)}
+ else if(k==='tap'){m.box(0,0,0,2.4,.03,1.6,c);m.box(0,.03,0,2.0,.01,1.2,0xffffff&c|0x303030)}
+ else if(k==='lum'){m.cyl(0,0,0,.18,.08,0x222222,8);m.cyl(0,.08,0,.04,1.5,0x222222,6);m.cyl(0,1.5,0,.3,.35,c,8,.18);}
+ else if(k==='gel'){m.box(0,0,0,.9,1.9,.8,c);m.box(0,1.15,.41,.8,.02,.02,0x333333);m.box(.32,1.3,.42,.04,.4,.04,0x333333);m.box(.32,.5,.42,.04,.5,.04,0x333333)}
+ return DECOM[key]=m.mesh()}
+function decoList(){const id=pl.inside&&pl.inside.door&&pl.inside.door.id;if(!id)return null;cfg.deco=cfg.deco||{};return cfg.deco[id]=cfg.deco[id]||[]}
+function decoOpen(){
+ const L=decoList();
+ if(!L){toast('Entre numa casa pra decorar! 🏠',2.5);return}
+ custStyle();const old=document.getElementById('custUI');if(old)old.remove();
+ const o=document.createElement('div');o.id='custUI';document.body.appendChild(o);
+ const draw=()=>{
+  o.textContent='';const h=document.createElement('h2');h.textContent='🛋 Decorar · $'+me().money;o.appendChild(h);
+  const p=document.createElement('p');p.textContent='Fique de frente pro lugar onde quer o móvel e toque no item. Ele aparece na sua frente, virado pra você. Itens colocados: '+L.length;o.appendChild(p);
+  for(const d of DECO){const l=document.createElement('div');l.textContent=d[1]+' · $'+d[2];o.appendChild(l);const g=document.createElement('div');g.className='sw';
+   d[3].forEach((c,ci)=>{const b=document.createElement('button');b.style.background=hx(c);b.onclick=()=>decoPut(d,ci,L,draw);g.appendChild(b)});o.appendChild(g)}
+  const t=document.createElement('div');t.className='top';o.appendChild(t);
+  t.appendChild(button('↶ Tirar o último','opt',()=>{const x=L.pop();if(x){me().money+=Math.floor(DECO.find(d=>d[0]===x.k)[2]*.7);save();draw()}}));
+  t.appendChild(button('🗑 Tirar tudo','opt',()=>{while(L.length){const x=L.pop();me().money+=Math.floor(DECO.find(d=>d[0]===x.k)[2]*.7)}save();draw()}));
+  t.appendChild(button('✔ Pronto','go',()=>o.remove()))};
+ draw()}
+function decoPut(d,ci,L,redraw){
+ const it=pl.inside.it;if(me().money<d[2]){toast('Dinheiro insuficiente.',1.6);return}
+ let x=pl.x+Math.sin(pl.h)*1.8,z=pl.z+Math.cos(pl.h)*1.8;
+ const mx=(it.w||10)/2-.9,mz=(it.d||10)/2-.9;
+ x=clamp(x,it.ox-mx,it.ox+mx);z=clamp(z,it.oz-mz,it.oz+mz);
+ const h=Math.round((pl.h+PI)/(PI/2))*(PI/2);
+ me().money-=d[2];L.push({k:d[0],c:ci,x,z,h});try{SND.coin()}catch(e){}save();redraw();toast('Colocado! ✨',1.2)}
+function decoDraw(now){
+ if(!pl.inside||drawDepth)return;
+ const L=decoList();if(!L||!L.length)return;
+ for(const f of L)draw(decoMesh(f.k,f.c),chain(T(f.x,0,f.z),RY(f.h)))}
+function decoCtx(){
+ if(!pl.inside)return null;const L=decoList();if(!L)return null;
+ const b=L.find(f=>f.k==='cama'&&Math.hypot(f.x-pl.x,f.z-pl.z)<2.2);
+ if(b)return {label:'Cama: salvar ou dormir',fn:()=>bedMenu()};return null}
+const _dv9g=drawV9;drawV9=function(now){_dv9g(now);try{decoDraw(now)}catch(e){console.error('deco',e)}};
+const _v9Ctx2=v9Ctx;v9Ctx=function(){return decoCtx()||_v9Ctx2()};
 /*V9A-END*/
 ;(function(){let d0=0,z0=1;const dist=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
 addEventListener('touchstart',e=>{if(e.touches.length===2){d0=dist(e);z0=cfg.zoom}},{passive:true});
